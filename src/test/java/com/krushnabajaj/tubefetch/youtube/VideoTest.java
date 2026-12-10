@@ -21,4 +21,17 @@ class VideoTest {
 		assertThat(v.url()).isEqualTo("https://www.youtube.com/watch?v=abcDEF12345");
 		assertThat(v.channelUrl()).isEqualTo("https://www.youtube.com/channel/UCtest");
 	}
+
+	@Test
+	void picksThumbnailsBySize() {
+		Video v = TestVideos.sample();
+		assertThat(v.thumbnailUrl()).endsWith("hqdefault.jpg");
+		assertThat(v.cardThumbnailUrl()).endsWith("mqdefault.jpg");
+		assertThat(v.category()).isEqualTo("Science & Technology");
+	}
+
+	@Test
+	void channelLinkPrefersTheHandle() {
+		assertThat(TestVideos.channel().url()).isEqualTo("https://www.youtube.com/@testchannel");
+	}
 }

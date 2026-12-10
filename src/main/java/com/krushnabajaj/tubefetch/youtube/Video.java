@@ -2,6 +2,7 @@ package com.krushnabajaj.tubefetch.youtube;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -16,7 +17,8 @@ public record Video(
 		String channelId,
 		Instant publishedAt,
 		List<String> tags,
-		String thumbnailUrl,
+		List<Thumbnail> thumbnails,
+		String categoryId,
 		Duration duration,
 		Long views,
 		Long likes,
@@ -26,6 +28,8 @@ public record Video(
 
 	public Video {
 		tags = tags == null ? List.of() : List.copyOf(tags);
+		thumbnails = thumbnails == null ? List.of()
+				: thumbnails.stream().sorted(Comparator.comparingInt(Thumbnail::width)).toList();
 		description = description == null ? "" : description;
 	}
 
@@ -35,6 +39,20 @@ public record Video(
 
 	public String channelUrl() {
 		return "https://www.youtube.com/channel/" + channelId;
+	}
+
+	/** The sharpest thumbnail YouTube has for the video. */
+	public String thumbnailUrl() {
+		return thumbnails.isEmpty() ? null : thumbnails.getLast().url();
+	}
+
+	/** A mid-size thumbnail for cards, so grids do not load 1280px images. */
+	public String cardThumbnailUrl() {
+		return thumbnails.stream().filter(t -> t.width() >= 320).findFirst().map(Thumbnail::url).orElse(thumbnailUrl());
+	}
+
+	public String category() {
+		return Categories.name(categoryId);
 	}
 
 	/**

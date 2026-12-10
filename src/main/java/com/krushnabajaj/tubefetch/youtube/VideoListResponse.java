@@ -3,6 +3,7 @@ package com.krushnabajaj.tubefetch.youtube;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -16,32 +17,32 @@ record VideoListResponse(List<Item> items) {
 	record Item(String id, Snippet snippet, Statistics statistics, ContentDetails contentDetails) {
 
 		Video toVideo() {
-			Snippet s = snippet != null ? snippet : new Snippet(null, null, null, null, null, null, null);
+			Snippet s = snippet != null ? snippet : new Snippet(null, null, null, null, null, null, null, null);
 			Statistics st = statistics != null ? statistics : new Statistics(null, null, null);
 			ContentDetails cd = contentDetails != null ? contentDetails : new ContentDetails(null, null, null);
 			return new Video(id, s.title(), s.description(), s.channelTitle(), s.channelId(), s.publishedAt(), s.tags(),
-					s.bestThumbnail(), cd.parsedDuration(), st.viewCount(), st.likeCount(), st.commentCount(),
-					"hd".equalsIgnoreCase(cd.definition()), "true".equalsIgnoreCase(cd.caption()));
+					toThumbnails(s.thumbnails()), s.categoryId(), cd.parsedDuration(), st.viewCount(), st.likeCount(),
+					st.commentCount(), "hd".equalsIgnoreCase(cd.definition()), "true".equalsIgnoreCase(cd.caption()));
 		}
+	}
+
+	static List<Thumbnail> toThumbnails(Map<String, Thumb> thumbs) {
+		List<Thumbnail> out = new ArrayList<>();
+		if (thumbs != null) {
+			thumbs.forEach((size, t) -> {
+				if (t != null && t.url() != null) out.add(new Thumbnail(size, t.url(), t.width(), t.height()));
+			});
+		}
+		return out;
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	record Snippet(String title, String description, String channelId, String channelTitle, Instant publishedAt,
-			List<String> tags, Map<String, Thumbnail> thumbnails) {
-
-		/** The sharpest thumbnail YouTube has for the video. */
-		String bestThumbnail() {
-			if (thumbnails == null) return null;
-			for (String size : List.of("maxres", "standard", "high", "medium", "default")) {
-				Thumbnail t = thumbnails.get(size);
-				if (t != null && t.url() != null) return t.url();
-			}
-			return null;
-		}
+			List<String> tags, Map<String, Thumb> thumbnails, String categoryId) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	record Thumbnail(String url) {
+	record Thumb(String url, int width, int height) {
 	}
 
 	/** YouTube sends counts as strings; Jackson reads them into numbers. */

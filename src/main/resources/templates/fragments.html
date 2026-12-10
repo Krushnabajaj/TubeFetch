@@ -12,7 +12,7 @@
 	<link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap">
 	<link rel="stylesheet" th:href="@{/css/app.css}">
 	<script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -32,15 +32,35 @@
 			<input id="link-top" name="link" type="text" th:value="${link}" placeholder="Paste another YouTube link" autocomplete="off" spellcheck="false">
 			<button type="submit" class="btn btn-primary">Inspect</button>
 		</form>
-		<a class="header-link" href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">Source</a>
+		<nav class="header-nav" aria-label="Main">
+			<a th:if="${link == null}" href="/#trending">Trending</a>
+			<a th:if="${link == null}" href="/#how">How it works</a>
+			<a href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">Source</a>
+		</nav>
 	</div>
 </header>
 
 <footer th:fragment="footer" class="site-footer">
 	<div class="wrap footer-row">
-		<p>Built by <a href="https://krushnabajaj.vercel.app" rel="noopener">Krushna Bajaj</a> with Java 21 and Spring Boot.
-			<a href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">Source on GitHub</a>.</p>
-		<p class="muted">Uses the YouTube Data API. Not affiliated with YouTube.</p>
+		<div class="footer-about">
+			<a class="brand brand-small" th:href="@{/}">
+				<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+					<rect x="1" y="5" width="30" height="22" rx="7" fill="var(--accent)"/>
+					<path d="M13 11.5v9l7.5-4.5z" fill="#fff"/>
+				</svg>
+				<span>Tube<b>Fetch</b></span>
+			</a>
+			<p class="muted">Java 21 and Spring Boot. Uses the YouTube Data API; not affiliated with YouTube.</p>
+			<p class="footer-links">
+				<a href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">Source on GitHub</a>
+				<a th:href="@{/api/videos/jNQXAC9IVRw}">JSON API</a>
+			</p>
+		</div>
+		<a class="credit" href="https://krushnabajaj.vercel.app" target="_blank" rel="noopener"
+		   aria-label="Designed and built by Krushna Bajaj, open portfolio">
+			<img th:src="@{/kb.png}" alt="" width="28" height="28">
+			<span>Designed and built by<b>Krushna Bajaj</b></span>
+		</a>
 	</div>
 </footer>
 
@@ -48,6 +68,20 @@
 	<span class="muted">Try one:</span>
 	<a th:each="ex : ${examples}" class="chip chip-link" th:href="@{/video(link=${ex.link})}" th:text="${ex.label}">Example</a>
 </div>
+
+<!-- One video as a card that opens its report. rank is null outside the trending list. -->
+<a th:fragment="card(v, rank)" class="vcard" th:href="@{/video(link=${v.id})}">
+	<span class="vcard-thumb">
+		<img th:if="${v.cardThumbnailUrl() != null}" th:src="${v.cardThumbnailUrl()}" alt="" loading="lazy" decoding="async" width="320" height="180">
+		<span th:if="${rank != null}" class="vcard-rank" th:text="${rank}">1</span>
+		<span th:if="${v.duration != null}" class="badge vcard-time" th:text="${@fmt.length(v.duration)}">4:13</span>
+	</span>
+	<span class="vcard-body">
+		<span class="vcard-title" th:text="${v.title}">Video title</span>
+		<span class="vcard-meta" th:text="${v.channelTitle}">Channel</span>
+		<span class="vcard-meta" th:text="${@fmt.compact(v.views) + ' views, ' + @fmt.ago(v.publishedAt)}">1.2M views, 2 days ago</span>
+	</span>
+</a>
 
 </body>
 </html>

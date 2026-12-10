@@ -1,40 +1,134 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('TubeFetch: see any YouTube video\'s tags and stats', 'Paste a YouTube link to see its hidden tags, real view and like counts, and a checklist for its title, tags and description.')}"></head>
+<head th:replace="~{fragments :: head('TubeFetch: see any YouTube video\'s tags and stats', 'Paste a YouTube link to see its hidden tags, exact view and like counts, chapters, thumbnails and a checklist for its title, tags and description.')}"></head>
 <body>
 <header th:replace="~{fragments :: header(null)}"></header>
 
-<main id="main" class="wrap home">
-	<section class="hero">
-		<h1>Read the details YouTube doesn't show.</h1>
-		<p class="lead">Paste a video link to see its tags, exact view and like counts, and a checklist for the title, tags and description.</p>
+<main id="main">
+	<section class="wrap hero">
+		<div class="hero-copy">
+			<h1 class="reveal-lines" aria-label="See inside any YouTube video.">
+				<span class="line" aria-hidden="true"><span>See inside</span></span>
+				<span class="line" aria-hidden="true"><span>any YouTube video.</span></span>
+			</h1>
+			<p class="lead reveal-fade">Paste a link to see the tags YouTube hides, exact counts, chapters, every thumbnail size and a checklist for the title, tags and description.</p>
 
-		<form class="search search-large" th:action="@{/video}" method="get" role="search">
-			<label class="sr-only" for="link">YouTube link</label>
-			<svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
-			<input id="link" name="link" type="text" placeholder="youtube.com/watch?v=... or youtu.be/..." autocomplete="off" spellcheck="false" required autofocus>
-			<button type="submit" class="btn btn-primary">Inspect video</button>
-		</form>
-		<div th:replace="~{fragments :: examples(${examples})}"></div>
+			<form class="search search-large reveal-fade" th:action="@{/video}" method="get" role="search" data-link-form>
+				<label class="sr-only" for="link">YouTube link</label>
+				<svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
+				<input id="link" name="link" type="text" placeholder="youtube.com/watch?v=... or youtu.be/..." autocomplete="off" spellcheck="false" required data-link-input aria-describedby="link-hint">
+				<button type="button" class="btn btn-quiet" data-paste hidden>Paste</button>
+				<button type="submit" class="btn btn-primary">Inspect video</button>
+			</form>
+			<p id="link-hint" class="link-hint" data-link-hint aria-live="polite">Works with watch links, youtu.be, Shorts, live and embed links.</p>
+			<div class="reveal-fade" th:replace="~{fragments :: examples(${examples})}"></div>
+		</div>
+
+		<!-- The memorable moment: a live report, split into floating layers. -->
+		<div class="stage" data-tilt aria-hidden="true">
+			<div class="stage-inner">
+				<div class="layer layer-thumb">
+					<img th:if="${featured != null and featured.thumbnailUrl() != null}" th:src="${featured.thumbnailUrl()}" alt="" decoding="async">
+					<span class="layer-play"></span>
+					<span th:if="${featured != null and featured.duration != null}" class="badge layer-time" th:text="${@fmt.length(featured.duration)}">4:13</span>
+				</div>
+				<div class="layer layer-stats">
+					<p class="layer-label">Views</p>
+					<p class="layer-number" th:text="${featured != null ? @fmt.full(featured.views) : '1,284,503'}">1,284,503</p>
+					<div class="layer-row">
+						<span><b th:text="${featured != null ? @fmt.compact(featured.likes) : '48K'}">48K</b> likes</span>
+						<span><b th:text="${featured != null ? @fmt.compact(featured.comments) : '2.1K'}">2.1K</b> comments</span>
+					</div>
+				</div>
+				<div class="layer layer-tags">
+					<p class="layer-label">Tags</p>
+					<div class="layer-chips">
+						<th:block th:if="${featured != null and !featured.tags.isEmpty()}">
+							<span th:each="t, s : ${featured.tags}" th:if="${s.index < 5}" th:text="${t}">tag</span>
+						</th:block>
+						<th:block th:if="${featured == null or featured.tags.isEmpty()}">
+							<span>spring boot</span><span>java tutorial</span><span>rest api</span><span>backend</span>
+						</th:block>
+					</div>
+					<div class="meter"><span style="--fill:58%"></span></div>
+				</div>
+				<div class="layer layer-checks">
+					<p class="layer-label">Checklist</p>
+					<ul>
+						<li class="good">Title fits search</li>
+						<li class="good">Tags within 500</li>
+						<li class="warn">Add hashtags</li>
+					</ul>
+				</div>
+			</div>
+			<p th:if="${featured != null}" class="stage-caption">
+				<span th:text="${'Live: #1 trending in ' + regionLabel}">Live: #1 trending in India</span>
+			</p>
+		</div>
 	</section>
 
-	<section class="preview" aria-labelledby="what-heading">
-		<h2 id="what-heading" class="sr-only">What you get</h2>
-		<div class="preview-item">
-			<h3>Every tag</h3>
-			<p>YouTube hides tags on the watch page. See them all and copy them in one click.</p>
-			<div class="mini-chips" aria-hidden="true"><span>spring boot</span><span>java tutorial</span><span>rest api</span><span>+9</span></div>
+	<section id="recent" class="wrap section" hidden data-recent>
+		<div class="section-head">
+			<h2>Your recent lookups</h2>
+			<button type="button" class="link-button" data-recent-clear>Clear</button>
 		</div>
-		<div class="preview-item">
-			<h3>Exact numbers</h3>
-			<p>Views, likes and comments to the last digit, plus how many viewers pressed like.</p>
-			<div class="mini-stats" aria-hidden="true"><b>1,284,503</b><span>views</span></div>
+		<ul class="recent-list" data-recent-list></ul>
+	</section>
+
+	<section id="trending" class="wrap section">
+		<div class="section-head">
+			<div>
+				<h2 th:text="${'Trending in ' + regionLabel}">Trending in India</h2>
+				<p class="muted">YouTube's most popular videos right now. Open one to see its report.</p>
+			</div>
+			<form class="region-form" th:action="@{/}" method="get" data-autosubmit>
+				<input type="hidden" name="category" th:value="${category}">
+				<label for="region" class="muted">Country</label>
+				<select id="region" name="region">
+					<option th:each="r : ${regions}" th:value="${r.code}" th:text="${r.label}" th:selected="${r.code == region}">India</option>
+				</select>
+				<noscript><button class="btn btn-ghost" type="submit">Show</button></noscript>
+			</form>
 		</div>
-		<div class="preview-item">
-			<h3>A quick checklist</h3>
-			<p>Title length, tag budget, description, hashtags and captions, checked against YouTube's limits.</p>
-			<ul class="mini-checks" aria-hidden="true"><li class="good">Title</li><li class="warn">Hashtags</li><li class="good">Tags</li></ul>
+		<nav class="category-tabs" aria-label="Category">
+			<a th:each="c : ${categories}" th:href="@{/(region=${region}, category=${c.code})} + '#trending'"
+			   th:text="${c.label}" th:classappend="${c.code == category} ? 'active'" th:attr="aria-current=${c.code == category} ? 'page' : null">All</a>
+		</nav>
+		<ol th:if="${!trending.isEmpty()}" class="vgrid">
+			<li th:each="v, s : ${trending}"><a th:replace="~{fragments :: card(${v}, ${s.count})}"></a></li>
+		</ol>
+		<p th:if="${trending.isEmpty()}" class="empty-block">
+			The trending list could not load right now. Paste a link above, or try one of the examples.
+		</p>
+	</section>
+
+	<section id="how" class="wrap section how">
+		<div class="section-head">
+			<div>
+				<h2>How it works</h2>
+				<p class="muted">A Spring Boot app on Java 21. Every step below is in the source.</p>
+			</div>
+			<a class="btn btn-ghost" href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">View source</a>
 		</div>
+		<ol class="steps">
+			<li>
+				<h3>Read the link</h3>
+				<p>Pulls the 11-character video id out of watch, youtu.be, Shorts, live, embed and mobile links.</p>
+			</li>
+			<li>
+				<h3>Check the cache</h3>
+				<p>Repeat lookups come from a 15-minute Caffeine cache, which saves the API's daily quota.</p>
+			</li>
+			<li>
+				<h3>Ask YouTube</h3>
+				<p>Calls the YouTube Data API with 5-second timeouts. The key travels in a header, never in a URL.</p>
+			</li>
+			<li>
+				<h3>Review the video</h3>
+				<p>Checks title length, tag budget, description, hashtags, captions and likes against YouTube's limits.</p>
+			</li>
+		</ol>
+		<p class="how-api">Need the data in code? <a th:href="@{/api/videos/jNQXAC9IVRw}">GET /api/videos/{id}</a> returns the same report as JSON.</p>
 	</section>
 </main>
 

@@ -51,6 +51,7 @@ class YouTubeClientTest {
 		assertThat(v.publishedAt()).isEqualTo(Instant.parse("2024-03-12T09:30:00Z"));
 		assertThat(v.tags()).containsExactly("spring boot", "java", "rest api");
 		assertThat(v.thumbnailUrl()).endsWith("hqdefault.jpg");
+		assertThat(v.categoryId()).isEqualTo("28");
 		assertThat(v.duration()).isEqualTo(Duration.ofMinutes(20).plusSeconds(5));
 		assertThat(v.views()).isEqualTo(125_000L);
 		assertThat(v.likes()).isEqualTo(4_200L);
@@ -58,6 +59,51 @@ class YouTubeClientTest {
 		assertThat(v.hd()).isTrue();
 		assertThat(v.captions()).isTrue();
 		server.verify();
+	}
+
+	@Test
+	void readsTheTrendingChartForACountryAndCategory() {
+		server.expect(requestTo(org.hamcrest.Matchers.startsWith(BASE + "/videos")))
+			.andExpect(queryParam("chart", "mostPopular"))
+			.andExpect(queryParam("regionCode", "IN"))
+			.andExpect(queryParam("videoCategoryId", "10"))
+			.andRespond(withSuccess(new ClassPathResource("youtube/video.json"), MediaType.APPLICATION_JSON));
+		assertThat(client.trending("IN", "10", 12)).extracting(Video::id).containsExactly("abcDEF12345");
+		server.verify();
+	}
+
+	@Test
+	void readsAChannelAndItsUploads() {
+		server.expect(requestTo(org.hamcrest.Matchers.startsWith(BASE + "/channels")))
+			.andExpect(queryParam("id", "UCtest"))
+			.andRespond(withSuccess("""
+					{"items":[{"id":"UCtest","snippet":{"title":"Test Channel","customUrl":"@testchannel",
+					"thumbnails":{"default":{"url":"https://yt3/a88.jpg","width":88,"height":88}}},
+					"statistics":{"subscriberCount":"52000","hiddenSubscriberCount":false,"videoCount":"140","viewCount":"3400000"},
+					"contentDetails":{"relatedPlaylists":{"uploads":"UUtest"}}}]}""", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(org.hamcrest.Matchers.startsWith(BASE + "/playlistItems")))
+			.andExpect(queryParam("playlistId", "UUtest"))
+			.andRespond(withSuccess("""
+					{"items":[{"contentDetails":{"videoId":"aaaaaaaaaaa"}},{"contentDetails":{"videoId":"bbbbbbbbbbb"}}]}""",
+					MediaType.APPLICATION_JSON));
+
+		Channel c = client.findChannel("UCtest").orElseThrow();
+		assertThat(c.subscribers()).isEqualTo(52_000L);
+		assertThat(c.videoCount()).isEqualTo(140L);
+		assertThat(c.handle()).isEqualTo("@testchannel");
+		assertThat(c.avatarUrl()).isEqualTo("https://yt3/a88.jpg");
+		assertThat(c.uploadsPlaylistId()).isEqualTo("UUtest");
+		assertThat(client.latestUploadIds("UUtest", 7)).containsExactly("aaaaaaaaaaa", "bbbbbbbbbbb");
+		server.verify();
+	}
+
+	@Test
+	void hiddenSubscriberCountStaysHidden() {
+		server.expect(requestTo(org.hamcrest.Matchers.startsWith(BASE + "/channels")))
+			.andRespond(withSuccess("""
+					{"items":[{"id":"UCx","snippet":{"title":"X"},"statistics":{"subscriberCount":"0","hiddenSubscriberCount":true}}]}""",
+					MediaType.APPLICATION_JSON));
+		assertThat(client.findChannel("UCx").orElseThrow().subscribers()).isNull();
 	}
 
 	@Test

@@ -1,5 +1,6 @@
 package com.krushnabajaj.tubefetch.web;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -13,6 +14,12 @@ import org.springframework.stereotype.Component;
 public class Format {
 
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).withZone(ZoneOffset.UTC);
+
+	private final Clock clock;
+
+	public Format(Clock clock) {
+		this.clock = clock;
+	}
 
 	/** 1,234 -> 1.2K, 3,456,789 -> 3.5M. */
 	public String compact(Long n) {
@@ -44,5 +51,32 @@ public class Format {
 
 	public String date(Instant t) {
 		return t == null ? "" : DATE.format(t);
+	}
+
+	/** "3 hours ago", "2 years ago". */
+	public String ago(Instant t) {
+		if (t == null) return "";
+		long s = Math.max(0, Duration.between(t, clock.instant()).toSeconds());
+		long[] sizes = { 365L * 86400, 30L * 86400, 7L * 86400, 86400, 3600, 60 };
+		String[] names = { "year", "month", "week", "day", "hour", "minute" };
+		for (int i = 0; i < sizes.length; i++) {
+			long n = s / sizes[i];
+			if (n >= 1) return n + " " + names[i] + (n == 1 ? "" : "s") + " ago";
+		}
+		return "just now";
+	}
+
+	/** Average views a day since the video went up. */
+	public String perDay(Long views, Instant publishedAt) {
+		if (views == null || publishedAt == null) return null;
+		double days = Math.max(1, Duration.between(publishedAt, clock.instant()).toHours() / 24.0);
+		return compact(Math.round(views / days));
+	}
+
+	/** How many per 1,000 views, e.g. likes per 1,000 views. */
+	public String per1000(Long n, Long views) {
+		if (n == null || views == null || views == 0) return null;
+		double v = 1000.0 * n / views;
+		return v >= 10 ? String.format(Locale.ENGLISH, "%.0f", v) : String.format(Locale.ENGLISH, "%.1f", v);
 	}
 }
