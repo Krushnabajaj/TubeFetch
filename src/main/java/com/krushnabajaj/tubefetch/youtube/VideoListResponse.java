@@ -26,12 +26,19 @@ record VideoListResponse(List<Item> items) {
 		}
 	}
 
+	/**
+	 * The documented sizes, smallest first. YouTube has started listing extra sizes (such as "fhd")
+	 * whose image is missing for many videos, so anything else is skipped.
+	 */
+	static final List<String> SIZES = List.of("default", "medium", "high", "standard", "maxres");
+
 	static List<Thumbnail> toThumbnails(Map<String, Thumb> thumbs) {
 		List<Thumbnail> out = new ArrayList<>();
 		if (thumbs != null) {
-			thumbs.forEach((size, t) -> {
+			for (String size : SIZES) {
+				Thumb t = thumbs.get(size);
 				if (t != null && t.url() != null) out.add(new Thumbnail(size, t.url(), t.width(), t.height()));
-			});
+			}
 		}
 		return out;
 	}
