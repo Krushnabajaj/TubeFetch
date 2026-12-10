@@ -29,7 +29,7 @@
 				<rect x="1" y="5" width="30" height="22" rx="7" fill="var(--accent)"/>
 				<path d="M13 11.5v9l7.5-4.5z" fill="#fff"/>
 			</svg>
-			<span>Tube<b>Fetch</b></span>
+			<span class="brand-name">Tube<b>Fetch</b></span>
 		</a>
 		<form th:if="${link != null}" class="search search-compact" th:action="@{/video}" method="get" role="search">
 			<label class="sr-only" for="link-top">YouTube link or hashtag</label>
@@ -37,9 +37,10 @@
 			<button type="submit" class="btn btn-primary">Inspect</button>
 		</form>
 		<nav class="header-nav" aria-label="Main">
-			<a th:if="${link == null}" href="/#tools">Tools</a>
-			<a th:if="${link == null}" href="/#trending">Trending</a>
-			<a th:href="@{/compare}">Compare</a>
+			<a th:if="${link == null and nav == null}" href="/#trending">Trending</a>
+			<a th:href="@{/channel}" th:attr="aria-current=${nav == 'channel'} ? 'page'">Channel</a>
+			<a th:href="@{/hashtag}" th:attr="aria-current=${nav == 'hashtag'} ? 'page'">Hashtag</a>
+			<a th:href="@{/compare}" th:attr="aria-current=${nav == 'compare'} ? 'page'">Compare</a>
 		</nav>
 		<button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme" title="Switch theme">
 			<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -56,7 +57,7 @@
 					<rect x="1" y="5" width="30" height="22" rx="7" fill="var(--accent)"/>
 					<path d="M13 11.5v9l7.5-4.5z" fill="#fff"/>
 				</svg>
-				<span>Tube<b>Fetch</b></span>
+				<span class="brand-name">Tube<b>Fetch</b></span>
 			</a>
 			<p class="muted">Java 21 and Spring Boot. Uses the YouTube Data API; not affiliated with YouTube.</p>
 			<p class="footer-links">

@@ -85,6 +85,8 @@ public class PageController {
 
 	@GetMapping("/channel")
 	public String channel(@RequestParam(name = "link", required = false) String link, Model model) {
+		model.addAttribute("nav", "channel");
+		if (link == null || link.isBlank()) return start("channel", model);
 		model.addAttribute("link", link);
 		ChannelRef ref = ChannelRefParser.parse(link).orElseThrow(() -> new InvalidLinkException(
 				"That doesn't look like a YouTube channel. Paste a link like youtube.com/@handle, or just the @handle."));
@@ -94,6 +96,8 @@ public class PageController {
 
 	@GetMapping("/hashtag")
 	public String hashtag(@RequestParam(name = "tag", required = false) String tag, Model model) {
+		model.addAttribute("nav", "hashtag");
+		if (tag == null || tag.isBlank()) return start("hashtag", model);
 		String t = Hashtags.normalize(tag).orElseThrow(() -> new InvalidLinkException(
 				"A hashtag is letters, numbers and underscores, like #cricket or #study_with_me."));
 		model.addAttribute("link", "#" + t);
@@ -104,6 +108,7 @@ public class PageController {
 	@GetMapping("/compare")
 	public String compare(@RequestParam(name = "a", required = false) String a,
 			@RequestParam(name = "b", required = false) String b, Model model) {
+		model.addAttribute("nav", "compare");
 		model.addAttribute("a", a);
 		model.addAttribute("b", b);
 		if ((a == null || a.isBlank()) && (b == null || b.isBlank())) return "compare";
@@ -111,6 +116,12 @@ public class PageController {
 		String idB = VideoIdParser.parse(b).orElseThrow(() -> new InvalidLinkException("The second link isn't a YouTube video link."));
 		model.addAttribute("comparison", comparer.compare(videos.byId(idA), videos.byId(idB)));
 		return "compare";
+	}
+
+	/** The empty form a navbar link opens, before anything has been asked. */
+	private String start(String tool, Model model) {
+		model.addAttribute("tool", tool);
+		return "start";
 	}
 
 	@GetMapping("/developers")

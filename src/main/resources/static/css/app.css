@@ -94,6 +94,12 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; }
 .dark-active .theme-toggle .icon-sun { display: block; }
 .header-nav a { color: var(--muted); text-decoration: none; font-size: 15px; }
 .header-nav a:hover { color: var(--ink); }
+.header-nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.start { max-width: 760px; }
+.start .search-large { margin-top: 28px; }
+.start-points { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; color: var(--muted); font-size: 15px; }
+.start-points li { padding-left: 18px; position: relative; }
+.start-points li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
 /* Footer, with the same maker's badge as the other apps */
 .site-footer { border-top: 1px solid var(--line); margin-top: 96px; font-size: 14px; }
@@ -478,6 +484,10 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; }
 @media (max-width: 420px) {
 	/* Keeps the theme switch on the first line; Trending is the next section down anyway. */
 	.header-nav a[href="/#trending"] { display: none; }
+	/* Logo mark only, so the three tools and the theme switch fit on one line. */
+	.site-header .brand-name { display: none; }
+	.header-nav { gap: 12px; }
+	.header-nav a { font-size: 13.5px; }
 }
 @media (max-width: 640px) {
 	.wrap { padding: 0 18px; }

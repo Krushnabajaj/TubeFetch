@@ -174,6 +174,17 @@ class PageControllerTest {
 	}
 
 	@Test
+	void navbarToolsOpenAnEmptyFormFirst() throws Exception {
+		mvc.perform(get("/channel"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("How is a channel really doing?")))
+			.andExpect(content().string(containsString("aria-current=\"page\"")));
+		mvc.perform(get("/hashtag").param("tag", ""))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("Is a hashtag worth using?")));
+	}
+
+	@Test
 	void comparePage() throws Exception {
 		mvc.perform(get("/compare")).andExpect(status().isOk()).andExpect(content().string(containsString("Two videos, side by side")));
 		given(videos.byId("abcDEF12345")).willReturn(TestVideos.sample());

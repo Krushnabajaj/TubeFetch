@@ -95,7 +95,7 @@
 				<p>The last 20 uploads against the channel's normal: which ones beat it, how often it posts, and its best day.</p>
 				<form class="tool-form" th:action="@{/channel}" method="get">
 					<label class="sr-only" for="channel-link">Channel link or @handle</label>
-					<input id="channel-link" name="link" type="text" placeholder="youtube.com/@name or @name" required autocomplete="off" spellcheck="false">
+					<input id="channel-link" name="link" type="text" placeholder="@handle or channel link" required autocomplete="off" spellcheck="false">
 					<button class="btn btn-primary" type="submit">Report</button>
 				</form>
 				<p class="tool-try"><span class="muted">Try</span> <a th:href="@{/channel(link='@mkbhd')}">@mkbhd</a> <a th:href="@{/channel(link='@veritasium')}">@veritasium</a></p>
