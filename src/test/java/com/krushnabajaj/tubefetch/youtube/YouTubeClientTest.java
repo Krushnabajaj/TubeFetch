@@ -98,6 +98,26 @@ class YouTubeClientTest {
 	}
 
 	@Test
+	void findsAChannelByHandle() {
+		server.expect(requestTo(org.hamcrest.Matchers.startsWith(BASE + "/channels")))
+			.andExpect(queryParam("forHandle", "@testchannel"))
+			.andRespond(withSuccess("""
+					{"items":[{"id":"UCtest","snippet":{"title":"Test Channel"}}]}""", MediaType.APPLICATION_JSON));
+		assertThat(client.findChannel(new ChannelRef(ChannelRef.Kind.HANDLE, "@testchannel")).orElseThrow().id()).isEqualTo("UCtest");
+	}
+
+	@Test
+	void searchesForVideoIdsOnly() {
+		server.expect(requestTo(org.hamcrest.Matchers.startsWith(BASE + "/search")))
+			.andExpect(queryParam("q", "%23cricket"))
+			.andExpect(queryParam("type", "video"))
+			.andRespond(withSuccess("""
+					{"items":[{"id":{"kind":"youtube#video","videoId":"aaaaaaaaaaa"}},{"id":{"kind":"youtube#video","videoId":"aaaaaaaaaaa"}},
+					{"id":{"kind":"youtube#video","videoId":"bbbbbbbbbbb"}}]}""", MediaType.APPLICATION_JSON));
+		assertThat(client.searchVideoIds("#cricket", 25)).containsExactly("aaaaaaaaaaa", "bbbbbbbbbbb");
+	}
+
+	@Test
 	void hiddenSubscriberCountStaysHidden() {
 		server.expect(requestTo(org.hamcrest.Matchers.startsWith(BASE + "/channels")))
 			.andRespond(withSuccess("""

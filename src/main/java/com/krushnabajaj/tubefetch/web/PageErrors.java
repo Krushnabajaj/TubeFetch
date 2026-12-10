@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
 
+import com.krushnabajaj.tubefetch.youtube.ChannelNotFoundException;
 import com.krushnabajaj.tubefetch.youtube.InvalidLinkException;
 import com.krushnabajaj.tubefetch.youtube.VideoNotFoundException;
 import com.krushnabajaj.tubefetch.youtube.YouTubeUnavailableException;
@@ -17,13 +18,17 @@ public class PageErrors {
 
 	@ExceptionHandler(InvalidLinkException.class)
 	ModelAndView invalidLink(InvalidLinkException e) {
-		return page(HttpStatus.BAD_REQUEST, "That's not a video link", e.getMessage()
-				+ " Paste a link like youtube.com/watch?v=... or youtu.be/...");
+		return page(HttpStatus.BAD_REQUEST, "We couldn't read that", e.getMessage());
 	}
 
 	@ExceptionHandler(VideoNotFoundException.class)
 	ModelAndView notFound(VideoNotFoundException e) {
 		return page(HttpStatus.NOT_FOUND, "Video not found", e.getMessage());
+	}
+
+	@ExceptionHandler(ChannelNotFoundException.class)
+	ModelAndView channelNotFound(ChannelNotFoundException e) {
+		return page(HttpStatus.NOT_FOUND, "Channel not found", e.getMessage());
 	}
 
 	@ExceptionHandler(YouTubeUnavailableException.class)

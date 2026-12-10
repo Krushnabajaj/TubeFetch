@@ -23,6 +23,45 @@ function videoId(text) {
 	return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
 }
 
+// Same rules as ChannelRefParser.java, enough to tell the person what will open.
+function isChannel(text) {
+	const t = (text || "").trim();
+	if (/^UC[A-Za-z0-9_-]{22}$/.test(t) || /^@[\p{L}\p{N}._-]{3,30}$/u.test(t)) return true;
+	try {
+		const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`);
+		const host = url.hostname.toLowerCase().replace(/^(www|m)\./, "");
+		const [first, second] = url.pathname.replace(/^\//, "").split("/");
+		return host === "youtube.com" && (/^@/.test(first || "") || (["channel", "c", "user"].includes(first) && !!second));
+	} catch {
+		return false;
+	}
+}
+
+const isHashtag = (text) => /^#[\p{L}\p{M}\p{N}_]{1,60}$/u.test((text || "").trim());
+
+// Light and dark: follows the system until the switch is pressed, then remembers the choice.
+const root = document.documentElement;
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+function syncTheme() {
+	const dark = root.dataset.theme ? root.dataset.theme === "dark" : systemDark.matches;
+	root.classList.toggle("dark-active", dark);
+	document.querySelectorAll("[data-theme-toggle]").forEach((b) => b.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme"));
+}
+syncTheme();
+systemDark.addEventListener("change", syncTheme);
+document.querySelectorAll("[data-theme-toggle]").forEach((b) =>
+	b.addEventListener("click", () => {
+		const next = root.classList.contains("dark-active") ? "light" : "dark";
+		root.dataset.theme = next;
+		try {
+			localStorage.setItem("tubefetch:theme", next);
+		} catch {
+			// Private mode: the choice lasts for this page only.
+		}
+		syncTheme();
+	}),
+);
+
 async function copy(text, button, doneLabel) {
 	try {
 		await navigator.clipboard.writeText(text);
@@ -74,9 +113,14 @@ if (input && hint) {
 	input.addEventListener("input", () => {
 		const value = input.value.trim();
 		const id = videoId(value);
-		hint.classList.toggle("ok", !!id);
-		hint.classList.toggle("bad", !id && value.length > 6);
-		hint.textContent = !value ? original : id ? `Found video ${id}. Press Enter to inspect it.` : "That doesn't look like a YouTube video link yet.";
+		const kind = id ? "video" : isChannel(value) ? "channel" : isHashtag(value) ? "hashtag" : null;
+		hint.classList.toggle("ok", !!kind);
+		hint.classList.toggle("bad", !kind && value.length > 6);
+		hint.textContent = !value ? original
+			: kind === "video" ? `Found video ${id}. Press Enter to inspect it.`
+			: kind === "channel" ? "Found a channel. Press Enter for its report."
+			: kind === "hashtag" ? `Press Enter to explore ${value.trim()}.`
+			: "That isn't a YouTube video or channel link, or a #hashtag, yet.";
 	});
 	const paste = document.querySelector("[data-paste]");
 	if (paste && navigator.clipboard?.readText) {

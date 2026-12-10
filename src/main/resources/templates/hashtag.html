@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('#' + ${report.tag()} + ' on YouTube | TubeFetch', 'Views, recency, top channels and related hashtags for the top YouTube videos tagged #' + ${report.tag()} + '.')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${link})}"></header>
+
+<main id="main" class="wrap page">
+	<section class="page-head">
+		<p class="kicker">Hashtag explorer</p>
+		<h1 th:text="${'#' + report.tag()}">#cricket</h1>
+		<p class="muted">Based on YouTube's top <span th:text="${report.videos().size()}">25</span> search results for this hashtag, not every video that uses it.</p>
+	</section>
+
+	<p th:if="${report.videos().isEmpty()}" class="empty-block">YouTube returned no videos for this hashtag. Check the spelling, or try a broader one.</p>
+
+	<th:block th:unless="${report.videos().isEmpty()}">
+		<dl class="stats stats-4">
+			<div><dt>Median views</dt><dd th:text="${@fmt.compact(report.medianViews())}">120K</dd></div>
+			<div><dt>Average views</dt><dd th:text="${@fmt.compact(report.averageViews())}">450K</dd></div>
+			<div><dt>From the last 30 days</dt><dd th:text="${report.recentCount() + ' of ' + report.videos().size()}">6 of 25</dd></div>
+			<div><dt>Channels</dt><dd th:text="${#lists.size(report.videos().![channelTitle].stream().distinct().toList())}">19</dd></div>
+		</dl>
+		<p class="note" th:text="${report.recentCount() >= report.videos().size() / 3 ? 'Many top results are recent, so new videos can still rank for this hashtag.' : 'Most top results are older, so this hashtag is held by established videos.'}">Note</p>
+
+		<div class="two-col two-col-wide">
+			<section aria-labelledby="videos-heading">
+				<h2 id="videos-heading" class="section-title">Top videos, most viewed first</h2>
+				<ul class="vgrid vgrid-3">
+					<li th:each="v : ${report.byViews()}"><a th:replace="~{fragments :: card(${v}, null)}"></a></li>
+				</ul>
+			</section>
+			<aside>
+				<section class="panel" aria-labelledby="related-heading">
+					<h2 id="related-heading">Used with it</h2>
+					<p class="muted small">Hashtags that appear in at least two of these videos.</p>
+					<ul th:if="${!report.related().isEmpty()}" class="tags">
+						<li th:each="r : ${report.related()}"><a class="chip" th:href="@{/hashtag(tag=${r.name()})}" th:text="${'#' + r.name() + ' ' + r.count()}">#tag 4</a></li>
+					</ul>
+					<p th:if="${report.related().isEmpty()}" class="empty">None shared by two or more videos.</p>
+				</section>
+				<section class="panel" aria-labelledby="channels-heading">
+					<h2 id="channels-heading">Channels that show up most</h2>
+					<ol th:if="${!report.channels().isEmpty()}" class="top-list">
+						<li th:each="c : ${report.channels()}"><span th:text="${c.name()}">Channel</span> <span class="muted" th:text="${c.count() + ' videos'}">3 videos</span></li>
+					</ol>
+					<p th:if="${report.channels().isEmpty()}" class="empty">No channel has more than one video here.</p>
+				</section>
+			</aside>
+		</div>
+	</th:block>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

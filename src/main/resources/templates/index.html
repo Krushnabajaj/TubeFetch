@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('TubeFetch: see any YouTube video\'s tags and stats', 'Paste a YouTube link to see its hidden tags, exact view and like counts, chapters, thumbnails and a checklist for its title, tags and description.')}"></head>
+<head th:replace="~{fragments :: head('TubeFetch: see any YouTube video\'s tags and stats', 'Paste a YouTube video or channel link, or a hashtag. See hidden tags, exact counts, how fast a video is growing, channel and hashtag reports, and compare two videos.')}"></head>
 <body>
 <header th:replace="~{fragments :: header(null)}"></header>
 
@@ -11,16 +11,16 @@
 				<span class="line" aria-hidden="true"><span>See inside</span></span>
 				<span class="line" aria-hidden="true"><span>any YouTube video.</span></span>
 			</h1>
-			<p class="lead reveal-fade">Paste a link to see the tags YouTube hides, exact counts, chapters, every thumbnail size and a checklist for the title, tags and description.</p>
+			<p class="lead reveal-fade">Paste a video or channel link, or type a #hashtag. See the tags YouTube hides, exact counts, how fast a video is growing, and how a channel's uploads really perform.</p>
 
 			<form class="search search-large reveal-fade" th:action="@{/video}" method="get" role="search" data-link-form>
-				<label class="sr-only" for="link">YouTube link</label>
+				<label class="sr-only" for="link">YouTube link or hashtag</label>
 				<svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
-				<input id="link" name="link" type="text" placeholder="youtube.com/watch?v=... or youtu.be/..." autocomplete="off" spellcheck="false" required data-link-input aria-describedby="link-hint">
+				<input id="link" name="link" type="text" placeholder="Video link, channel link or #hashtag" autocomplete="off" spellcheck="false" required data-link-input aria-describedby="link-hint">
 				<button type="button" class="btn btn-quiet" data-paste hidden>Paste</button>
-				<button type="submit" class="btn btn-primary">Inspect video</button>
+				<button type="submit" class="btn btn-primary">Inspect</button>
 			</form>
-			<p id="link-hint" class="link-hint" data-link-hint aria-live="polite">Works with watch links, youtu.be, Shorts, live and embed links.</p>
+			<p id="link-hint" class="link-hint" data-link-hint aria-live="polite">Works with video links (watch, youtu.be, Shorts, live), channel links like youtube.com/@name, and #hashtags.</p>
 			<div class="reveal-fade" th:replace="~{fragments :: examples(${examples})}"></div>
 		</div>
 
@@ -75,6 +75,57 @@
 		<ul class="recent-list" data-recent-list></ul>
 	</section>
 
+	<section id="tools" class="wrap section">
+		<div class="section-head">
+			<div>
+				<h2>More than one video</h2>
+				<p class="muted">Track growth, read a whole channel, size up a hashtag, or put two videos head to head.</p>
+			</div>
+		</div>
+		<div class="tools">
+			<article class="tool">
+				<svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>
+				<h3>Growth tracking</h3>
+				<p>Every video opened here is re-checked every 3 hours for 30 days. Its report then shows views gained and the current pace per hour.</p>
+				<a class="tool-link" href="#trending">Open a trending video to start</a>
+			</article>
+			<article class="tool">
+				<svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>
+				<h3>Channel report</h3>
+				<p>The last 20 uploads against the channel's normal: which ones beat it, how often it posts, and its best day.</p>
+				<form class="tool-form" th:action="@{/channel}" method="get">
+					<label class="sr-only" for="channel-link">Channel link or @handle</label>
+					<input id="channel-link" name="link" type="text" placeholder="youtube.com/@name or @name" required autocomplete="off" spellcheck="false">
+					<button class="btn btn-primary" type="submit">Report</button>
+				</form>
+				<p class="tool-try"><span class="muted">Try</span> <a th:href="@{/channel(link='@mkbhd')}">@mkbhd</a> <a th:href="@{/channel(link='@veritasium')}">@veritasium</a></p>
+			</article>
+			<article class="tool">
+				<svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>
+				<h3>Hashtag explorer</h3>
+				<p>The top 25 videos for a hashtag: their views, how many are recent, the channels that own it, and the tags used with it.</p>
+				<form class="tool-form" th:action="@{/hashtag}" method="get">
+					<label class="sr-only" for="hashtag">Hashtag</label>
+					<input id="hashtag" name="tag" type="text" placeholder="#cricket" required autocomplete="off" spellcheck="false">
+					<button class="btn btn-primary" type="submit">Explore</button>
+				</form>
+				<p class="tool-try"><span class="muted">Try</span> <a th:href="@{/hashtag(tag='cricket')}">#cricket</a> <a th:href="@{/hashtag(tag='coding')}">#coding</a></p>
+			</article>
+			<article class="tool">
+				<svg class="tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/></svg>
+				<h3>Compare two videos</h3>
+				<p>Views, pace, like and comment rates, checklist score and shared tags, with the stronger number marked.</p>
+				<form class="tool-form tool-form-two" th:action="@{/compare}" method="get">
+					<label class="sr-only" for="compare-a">First video link</label>
+					<input id="compare-a" name="a" type="text" placeholder="First video link" required autocomplete="off" spellcheck="false">
+					<label class="sr-only" for="compare-b">Second video link</label>
+					<input id="compare-b" name="b" type="text" placeholder="Second video link" required autocomplete="off" spellcheck="false">
+					<button class="btn btn-primary" type="submit">Compare</button>
+				</form>
+			</article>
+		</div>
+	</section>
+
 	<section id="trending" class="wrap section">
 		<div class="section-head">
 			<div>
@@ -112,8 +163,8 @@
 		</div>
 		<ol class="steps">
 			<li>
-				<h3>Read the link</h3>
-				<p>Pulls the 11-character video id out of watch, youtu.be, Shorts, live, embed and mobile links.</p>
+				<h3>Read the input</h3>
+				<p>Finds a video id, a channel (@handle, /channel/UC..., /user/) or a hashtag in whatever was pasted.</p>
 			</li>
 			<li>
 				<h3>Check the cache</h3>
@@ -124,11 +175,10 @@
 				<p>Calls the YouTube Data API with 5-second timeouts. The key travels in a header, never in a URL.</p>
 			</li>
 			<li>
-				<h3>Review the video</h3>
-				<p>Checks title length, tag budget, description, hashtags, captions and likes against YouTube's limits.</p>
+				<h3>Track and review</h3>
+				<p>Saves each video's counts to a database and re-checks them every 3 hours, then reviews the title, tags and description.</p>
 			</li>
 		</ol>
-		<p class="how-api">Need the data in code? <a th:href="@{/api/videos/jNQXAC9IVRw}">GET /api/videos/{id}</a> returns the same report as JSON.</p>
 	</section>
 </main>
 

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${report.channel().title()} + ' channel report | TubeFetch', 'How the last 20 uploads of ' + ${report.channel().title()} + ' perform against the channel normal.')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${link})}"></header>
+
+<main id="main" class="wrap page" th:with="c=${report.channel()}">
+	<section class="channel-hero">
+		<img th:if="${c.avatarUrl() != null}" th:src="${c.avatarUrl()}" alt="" width="88" height="88" class="channel-avatar">
+		<div class="channel-hero-text">
+			<p class="kicker">Channel report</p>
+			<h1 th:text="${c.title()}">Channel</h1>
+			<p class="muted">
+				<span th:if="${c.handle() != null}" th:text="${c.handle()}">@channel</span>
+				<span th:text="${@fmt.compact(c.subscribers()) + ' subscribers, ' + @fmt.compact(c.videoCount()) + ' videos, ' + @fmt.compact(c.views()) + ' views'}">1.2M subscribers</span>
+			</p>
+		</div>
+		<a class="btn btn-ghost" th:href="${c.url()}" rel="noopener">Open on YouTube</a>
+	</section>
+
+	<p th:if="${report.uploads().isEmpty()}" class="empty-block">This channel has no public uploads to measure.</p>
+
+	<th:block th:unless="${report.uploads().isEmpty()}">
+		<dl class="stats stats-4">
+			<div><dt>Median views</dt><dd th:text="${@fmt.compact(report.medianViews())}">120K</dd></div>
+			<div><dt>Average views</dt><dd th:text="${@fmt.compact(report.averageViews())}">180K</dd></div>
+			<div><dt>Uploads a week</dt><dd th:text="${report.uploadsPerWeek() == null ? '-' : #numbers.formatDecimal(report.uploadsPerWeek(), 1, 1)}">2.5</dd></div>
+			<div><dt>Best day</dt><dd th:text="${report.bestDay() == null ? '-' : #strings.capitalize(#strings.toLowerCase(report.bestDay().name()))}">Friday</dd></div>
+		</dl>
+		<p class="note">Measured on the <span th:text="${report.uploads().size()}">20</span> newest uploads. "Normal" is the median, so one viral video does not skew it. Uploads under 2 days old are still collecting views and are left out of the averages. Days are in UTC.</p>
+
+		<section class="panel" aria-labelledby="bars-heading" th:with="bars=${@chart.uploads(report, 800, 180)}">
+			<div class="panel-head">
+				<div>
+					<h2 id="bars-heading">Views per upload</h2>
+					<p class="muted">Oldest on the left. The line is the channel's median.</p>
+				</div>
+			</div>
+			<svg th:if="${bars != null}" class="bars-chart" viewBox="0 0 800 180" preserveAspectRatio="none" role="img" aria-label="Views of each recent upload">
+				<a th:each="b : ${bars.bars()}" th:href="@{/video(link=${b.entry().video().id()})}">
+					<rect th:attr="x=${b.x()},y=${b.y()},width=${b.width()},height=${b.height()}" th:class="${'bar bar-' + b.entry().trend()}" rx="3">
+						<title th:text="${b.entry().video().title() + ': ' + @fmt.full(b.entry().video().views()) + ' views'}">Video</title>
+					</rect>
+				</a>
+				<line th:if="${bars.medianY() != null}" class="median-line" x1="0" x2="800" th:attr="y1=${bars.medianY()},y2=${bars.medianY()}" vector-effect="non-scaling-stroke"/>
+			</svg>
+			<p class="legend"><span class="key key-above"></span>1.5x normal or more <span class="key key-normal"></span>Around normal <span class="key key-below"></span>Under two thirds of normal</p>
+		</section>
+
+		<div class="two-col">
+			<section class="panel" aria-labelledby="uploads-heading">
+				<h2 id="uploads-heading">Latest uploads against normal</h2>
+				<ol class="upload-list">
+					<li th:each="e : ${report.uploads()}">
+						<a th:href="@{/video(link=${e.video().id()})}">
+							<img th:if="${e.video().cardThumbnailUrl() != null}" th:src="${e.video().cardThumbnailUrl()}" alt="" loading="lazy" width="120" height="68">
+							<span class="upload-text">
+								<b th:text="${e.video().title()}">Title</b>
+								<span class="muted" th:text="${@fmt.compact(e.video().views()) + ' views, ' + @fmt.ago(e.video().publishedAt())}">1.2M views</span>
+							</span>
+							<span th:class="${'ratio ratio-' + e.trend()}" th:text="${e.label()}">2.1x</span>
+						</a>
+					</li>
+				</ol>
+			</section>
+
+			<aside>
+				<section class="panel" aria-labelledby="days-heading">
+					<h2 id="days-heading">By day of upload</h2>
+					<table class="days-table">
+						<thead><tr><th scope="col">Day</th><th scope="col">Uploads</th><th scope="col">Median views</th></tr></thead>
+						<tbody>
+							<tr th:each="d : ${report.days()}" th:classappend="${d.day() == report.bestDay()} ? 'best'">
+								<td th:text="${d.name()}">Mon</td>
+								<td th:text="${d.uploads()}">3</td>
+								<td th:text="${@fmt.compact(d.medianViews())}">120K</td>
+							</tr>
+						</tbody>
+					</table>
+				</section>
+				<section class="panel" aria-labelledby="top-heading">
+					<h2 id="top-heading">Most viewed of these</h2>
+					<ol class="top-list">
+						<li th:each="v : ${report.top()}">
+							<a th:href="@{/video(link=${v.id()})}" th:text="${v.title()}">Title</a>
+							<span class="muted" th:text="${@fmt.compact(v.views()) + ' views'}">2M views</span>
+						</li>
+					</ol>
+				</section>
+			</aside>
+		</div>
+	</th:block>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

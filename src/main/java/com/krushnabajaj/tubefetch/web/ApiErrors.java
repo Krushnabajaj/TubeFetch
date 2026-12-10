@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.krushnabajaj.tubefetch.youtube.ChannelNotFoundException;
 import com.krushnabajaj.tubefetch.youtube.InvalidLinkException;
 import com.krushnabajaj.tubefetch.youtube.VideoNotFoundException;
 import com.krushnabajaj.tubefetch.youtube.YouTubeUnavailableException;
@@ -17,12 +18,17 @@ public class ApiErrors {
 
 	@ExceptionHandler(InvalidLinkException.class)
 	ProblemDetail invalidLink(InvalidLinkException e) {
-		return problem(HttpStatus.BAD_REQUEST, "Invalid video id", e.getMessage());
+		return problem(HttpStatus.BAD_REQUEST, "Invalid input", e.getMessage());
 	}
 
 	@ExceptionHandler(VideoNotFoundException.class)
 	ProblemDetail notFound(VideoNotFoundException e) {
 		return problem(HttpStatus.NOT_FOUND, "Video not found", e.getMessage());
+	}
+
+	@ExceptionHandler(ChannelNotFoundException.class)
+	ProblemDetail channelNotFound(ChannelNotFoundException e) {
+		return problem(HttpStatus.NOT_FOUND, "Channel not found", e.getMessage());
 	}
 
 	@ExceptionHandler(YouTubeUnavailableException.class)

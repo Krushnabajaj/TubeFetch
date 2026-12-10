@@ -8,7 +8,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** Applies the rate limit to the two routes that call YouTube. */
+/** Applies the rate limit to the routes that call YouTube. */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
@@ -27,6 +27,6 @@ public class WebConfig implements WebMvcConfigurer {
 				limiter.acquire(request.getRemoteAddr());
 				return true;
 			}
-		}).addPathPatterns("/video", "/api/**");
+		}).addPathPatterns("/video", "/channel", "/hashtag", "/compare", "/api/**");
 	}
 }

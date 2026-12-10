@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Clock;
@@ -27,14 +29,19 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.krushnabajaj.tubefetch.insights.ChannelReport;
+import com.krushnabajaj.tubefetch.insights.HashtagReport;
 import com.krushnabajaj.tubefetch.review.VideoChecklist;
+import com.krushnabajaj.tubefetch.tracking.Snapshot;
+import com.krushnabajaj.tubefetch.tracking.Tracker;
+import com.krushnabajaj.tubefetch.youtube.ChannelRef;
 import com.krushnabajaj.tubefetch.youtube.TestVideos;
 import com.krushnabajaj.tubefetch.youtube.VideoNotFoundException;
 import com.krushnabajaj.tubefetch.youtube.VideoService;
 import com.krushnabajaj.tubefetch.youtube.YouTubeUnavailableException;
 
 @WebMvcTest({ PageController.class, ApiController.class })
-@Import({ VideoChecklist.class, Format.class, PageControllerTest.FixedClock.class })
+@Import({ VideoChecklist.class, Format.class, Chart.class, VideoComparer.class, PageControllerTest.FixedClock.class })
 class PageControllerTest {
 
 	@TestConfiguration
@@ -53,6 +60,9 @@ class PageControllerTest {
 
 	@MockitoBean
 	RateLimiter limiter;
+
+	@MockitoBean
+	Tracker tracker;
 
 	@Test
 	void homePageShowsTrendingVideosAndExamples() throws Exception {
@@ -122,10 +132,63 @@ class PageControllerTest {
 	}
 
 	@Test
+	void reportTracksTheVideoAndShowsItsGrowth() throws Exception {
+		given(videos.byId("abcDEF12345")).willReturn(TestVideos.sample());
+		Instant t = Instant.parse("2026-03-10T00:00:00Z");
+		given(tracker.history("abcDEF12345")).willReturn(List.of(new Snapshot(t, 100_000L, null, null),
+				new Snapshot(t.plusSeconds(36 * 3600), 125_000L, null, null)));
+		mvc.perform(get("/video").param("link", "abcDEF12345"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("+25,000")))
+			.andExpect(content().string(containsString("growth-chart")));
+		verify(tracker).onLookup(TestVideos.sample());
+	}
+
+	@Test
+	void theSearchBoxSendsChannelsAndHashtagsToTheirPages() throws Exception {
+		mvc.perform(get("/video").param("link", "youtube.com/@mkbhd"))
+			.andExpect(redirectedUrl("/channel?link=youtube.com/@mkbhd"));
+		mvc.perform(get("/video").param("link", "#Cricket"))
+			.andExpect(redirectedUrl("/hashtag?tag=cricket"));
+	}
+
+	@Test
+	void channelReportPage() throws Exception {
+		Instant now = Instant.parse("2026-03-12T09:30:00Z");
+		given(videos.channelReport(new ChannelRef(ChannelRef.Kind.HANDLE, "@testchannel")))
+			.willReturn(ChannelReport.of(TestVideos.channel(), List.of(TestVideos.sample(), TestVideos.other("bbbbbbbbbbb", "Second upload")), now));
+		mvc.perform(get("/channel").param("link", "@testchannel"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("Channel report")))
+			.andExpect(content().string(containsString("Second upload")))
+			.andExpect(content().string(containsString("Views per upload")));
+	}
+
+	@Test
+	void hashtagPage() throws Exception {
+		given(videos.hashtag("cricket")).willReturn(HashtagReport.of("cricket", List.of(TestVideos.sample()), Instant.parse("2026-03-12T09:30:00Z")));
+		mvc.perform(get("/hashtag").param("tag", "#Cricket"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("#cricket")))
+			.andExpect(content().string(containsString("Build a REST API")));
+	}
+
+	@Test
+	void comparePage() throws Exception {
+		mvc.perform(get("/compare")).andExpect(status().isOk()).andExpect(content().string(containsString("Two videos, side by side")));
+		given(videos.byId("abcDEF12345")).willReturn(TestVideos.sample());
+		given(videos.byId("bbbbbbbbbbb")).willReturn(TestVideos.other("bbbbbbbbbbb", "The other one"));
+		mvc.perform(get("/compare").param("a", "abcDEF12345").param("b", "https://youtu.be/bbbbbbbbbbb"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("The other one")))
+			.andExpect(content().string(containsString("Likes per 1,000 views")));
+	}
+
+	@Test
 	void notALinkIsA400Page() throws Exception {
 		mvc.perform(get("/video").param("link", "hello"))
 			.andExpect(status().isBadRequest())
-			.andExpect(content().string(containsString("not a video link")));
+			.andExpect(content().string(containsString("isn&#39;t a YouTube video or channel link")));
 	}
 
 	@Test
@@ -166,6 +229,6 @@ class PageControllerTest {
 		mvc.perform(get("/api/videos/nope"))
 			.andExpect(status().isBadRequest())
 			.andExpect(content().contentTypeCompatibleWith("application/problem+json"))
-			.andExpect(jsonPath("$.title").value("Invalid video id"));
+			.andExpect(jsonPath("$.title").value("Invalid input"));
 	}
 }

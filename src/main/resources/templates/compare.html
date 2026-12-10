@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${comparison != null ? comparison.a().title() + ' vs ' + comparison.b().title() + ' | TubeFetch' : 'Compare two YouTube videos | TubeFetch'}, 'Two YouTube videos side by side: views, pace, like and comment rates, checklist and shared tags.')}"></head>
+<body>
+<header th:replace="~{fragments :: header('')}"></header>
+
+<main id="main" class="wrap page">
+	<section class="page-head">
+		<p class="kicker">Compare</p>
+		<h1>Two videos, side by side</h1>
+	</section>
+
+	<form class="compare-form" th:action="@{/compare}" method="get">
+		<label for="a">First video</label>
+		<input id="a" name="a" type="text" th:value="${a}" placeholder="youtube.com/watch?v=..." required autocomplete="off" spellcheck="false">
+		<label for="b">Second video</label>
+		<input id="b" name="b" type="text" th:value="${b}" placeholder="youtube.com/watch?v=..." required autocomplete="off" spellcheck="false" th:autofocus="${a != null and (b == null or b.isEmpty())}">
+		<button class="btn btn-primary" type="submit">Compare</button>
+	</form>
+
+	<th:block th:if="${comparison != null}" th:with="x=${comparison}">
+		<div class="versus">
+			<a class="versus-card" th:href="@{/video(link=${x.a().id()})}" th:classappend="${x.winsA() > x.winsB()} ? 'leads'">
+				<img th:src="${x.a().cardThumbnailUrl()}" alt="" width="320" height="180">
+				<b th:text="${x.a().title()}">A</b>
+				<span class="muted" th:text="${x.a().channelTitle()}">Channel</span>
+			</a>
+			<p class="versus-score" aria-label="Rows won by each video"><b th:text="${x.winsA()}">5</b><span>to</span><b th:text="${x.winsB()}">2</b></p>
+			<a class="versus-card" th:href="@{/video(link=${x.b().id()})}" th:classappend="${x.winsB() > x.winsA()} ? 'leads'">
+				<img th:src="${x.b().cardThumbnailUrl()}" alt="" width="320" height="180">
+				<b th:text="${x.b().title()}">B</b>
+				<span class="muted" th:text="${x.b().channelTitle()}">Channel</span>
+			</a>
+		</div>
+
+		<table class="compare-table">
+			<caption class="sr-only">Side-by-side numbers. The stronger value in each row is marked.</caption>
+			<thead><tr><th scope="col">Measure</th><th scope="col">First</th><th scope="col">Second</th></tr></thead>
+			<tbody>
+				<tr th:each="r : ${x.rows()}">
+					<th scope="row" th:text="${r.label()}">Views</th>
+					<td th:classappend="${r.winner().name() == 'A'} ? 'win'"><span th:text="${r.a()}">1</span></td>
+					<td th:classappend="${r.winner().name() == 'B'} ? 'win'"><span th:text="${r.b()}">2</span></td>
+				</tr>
+			</tbody>
+		</table>
+
+		<section class="panel" aria-labelledby="shared-heading">
+			<h2 id="shared-heading" th:text="${'Shared tags (' + x.sharedTags().size() + ')'}">Shared tags</h2>
+			<ul th:if="${!x.sharedTags().isEmpty()}" class="tags"><li th:each="t : ${x.sharedTags()}" class="chip" th:text="${t}">tag</li></ul>
+			<p th:if="${x.sharedTags().isEmpty()}" class="empty">These videos have no tags in common.</p>
+		</section>
+		<p class="note"><a th:href="@{/compare(a=${x.b().id()}, b=${x.a().id()})}">Swap the two</a></p>
+	</th:block>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

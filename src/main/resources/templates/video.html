@@ -44,6 +44,28 @@
 			<div th:if="${@fmt.per1000(video.comments, video.views) != null}"><dt>Comments per 1,000 views</dt><dd th:text="${@fmt.per1000(video.comments, video.views)}">2.5</dd></div>
 		</dl>
 
+		<section class="panel growth" aria-labelledby="growth-heading">
+			<div class="panel-head">
+				<div>
+					<h2 id="growth-heading">Growth</h2>
+					<p class="muted" th:if="${growth != null}" th:text="${'Tracked since ' + @fmt.date(growth.since()) + ', checked ' + growth.checks() + ' times'}">Tracked since 4 Dec 2026, checked 6 times</p>
+					<p class="muted" th:if="${growth == null}">TubeFetch started tracking this video now. It is re-checked every 3 hours for the next 30 days; open this report again later to see how fast it grows.</p>
+				</div>
+			</div>
+			<th:block th:if="${growth != null}">
+				<dl class="growth-stats">
+					<div><dt>Views gained</dt><dd th:text="${'+' + @fmt.full(growth.gained())}">+12,400</dd></div>
+					<div th:if="${growth.perHour() != null}"><dt>Recent pace</dt><dd th:text="${@fmt.compact(growth.perHour()) + ' an hour'}">1.2K an hour</dd></div>
+				</dl>
+				<th:block th:with="line=${@chart.growth(history, 640, 140)}">
+				<svg th:if="${line != null}" class="growth-chart" viewBox="0 0 640 140" preserveAspectRatio="none" role="img" aria-label="Views over time">
+					<path class="growth-area" th:attr="d=${line.area()}"/>
+					<path class="growth-line" th:attr="d=${line.path()}" vector-effect="non-scaling-stroke"/>
+				</svg>
+				</th:block>
+			</th:block>
+		</section>
+
 		<section class="panel" aria-labelledby="tags-heading">
 			<div class="panel-head">
 				<div>
@@ -139,7 +161,7 @@
 			<a class="btn btn-primary" th:href="${video.url()}" rel="noopener">Watch on YouTube</a>
 			<div class="side-actions-row">
 				<button type="button" class="btn btn-ghost" data-copy-url>Copy report link</button>
-				<a class="btn btn-ghost" th:href="@{/api/videos/{id}(id=${video.id})}">Get as JSON</a>
+				<a class="btn btn-ghost" th:href="@{/compare(a=${video.id})}">Compare</a>
 			</div>
 		</div>
 
@@ -156,7 +178,10 @@
 				<div><dt>Videos</dt><dd th:text="${@fmt.compact(channel.videoCount())}">300</dd></div>
 				<div><dt>Total views</dt><dd th:text="${@fmt.compact(channel.views())}">90M</dd></div>
 			</dl>
-			<a class="btn btn-ghost btn-block" th:href="${channel.url()}" rel="noopener">Open channel</a>
+			<div class="side-actions-row">
+				<a class="btn btn-primary" th:href="@{/channel(link=${channel.id()})}">Channel report</a>
+				<a class="btn btn-ghost" th:href="${channel.url()}" rel="noopener">Open channel</a>
+			</div>
 		</section>
 	</aside>
 	</div>

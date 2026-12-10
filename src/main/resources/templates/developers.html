@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Developer API | TubeFetch', 'Every TubeFetch report as JSON: videos, growth history, channels, hashtags and comparisons.')}"></head>
+<body>
+<header th:replace="~{fragments :: header(null)}"></header>
+
+<main id="main" class="wrap page narrow">
+	<section class="page-head">
+		<p class="kicker">Developer API</p>
+		<h1>Every report as JSON</h1>
+		<p class="muted">Free, no key needed, 30 requests a minute per address. Errors are RFC 9457 problem details with the right status code.</p>
+	</section>
+
+	<dl class="endpoints">
+		<div>
+			<dt><code>GET /api/videos/{id}</code></dt>
+			<dd>A video's details, tag count and checklist. <a th:href="@{/api/videos/jNQXAC9IVRw}">Example</a></dd>
+		</div>
+		<div>
+			<dt><code>GET /api/videos/{id}/history</code></dt>
+			<dd>Every saved snapshot of the video's views, likes and comments. <a th:href="@{/api/videos/jNQXAC9IVRw/history}">Example</a></dd>
+		</div>
+		<div>
+			<dt><code>GET /api/channels/{@handle or UC id}</code></dt>
+			<dd>The channel report: the 20 newest uploads against the channel median, uploads a week, days. <a th:href="@{/api/channels/@mkbhd}">Example</a></dd>
+		</div>
+		<div>
+			<dt><code>GET /api/hashtags/{tag}</code></dt>
+			<dd>The top 25 videos for a hashtag with views, recency, channels and related hashtags. <a th:href="@{/api/hashtags/cricket}">Example</a></dd>
+		</div>
+		<div>
+			<dt><code>GET /api/compare?a={id}&amp;b={id}</code></dt>
+			<dd>Two videos side by side, with the stronger value in each row. <a th:href="@{/api/compare(a='jNQXAC9IVRw', b='9bZkp7q19f0')}">Example</a></dd>
+		</div>
+	</dl>
+	<p class="note">Source and tests: <a href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">github.com/Krushnabajaj/TubeFetch</a></p>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -18,7 +18,7 @@ import com.krushnabajaj.tubefetch.config.YouTubeProperties;
 /**
  * Calls the YouTube Data API v3. The API key travels in the X-Goog-Api-Key
  * header, so it never appears in a URL, a log line or an error. Every call
- * here costs 1 unit of the API's daily quota.
+ * here costs 1 unit of the API's daily quota, except search, which costs 100.
  */
 @Component
 public class YouTubeClient {
@@ -63,12 +63,37 @@ public class YouTubeClient {
 	}
 
 	public Optional<Channel> findChannel(String channelId) {
-		ChannelListResponse body = get("channel " + channelId, uri -> uri.path("/channels")
+		return findChannel(new ChannelRef(ChannelRef.Kind.ID, channelId));
+	}
+
+	public Optional<Channel> findChannel(ChannelRef ref) {
+		ChannelListResponse body = get("channel " + ref.key(), uri -> uri.path("/channels")
 			.queryParam("part", "snippet,statistics,contentDetails")
-			.queryParam("id", channelId)
+			.queryParam(switch (ref.kind()) {
+				case ID -> "id";
+				case HANDLE -> "forHandle";
+				case USERNAME -> "forUsername";
+			}, ref.value())
 			.build(), ChannelListResponse.class);
 		if (body == null || body.items() == null || body.items().isEmpty()) return Optional.empty();
 		return Optional.of(body.items().getFirst().toChannel());
+	}
+
+	/** Ids of the most relevant videos for a search. Costs 100 quota units, so callers cap and cache it. */
+	public List<String> searchVideoIds(String query, int max) {
+		SearchResponse body = get("search", uri -> uri.path("/search")
+			.queryParam("part", "id")
+			.queryParam("type", "video")
+			.queryParam("order", "relevance")
+			.queryParam("maxResults", max)
+			.queryParam("q", query)
+			.build(), SearchResponse.class);
+		if (body == null || body.items() == null) return List.of();
+		return body.items().stream()
+			.map(i -> i.id() == null ? null : i.id().videoId())
+			.filter(id -> id != null)
+			.distinct()
+			.toList();
 	}
 
 	/** Ids of the newest uploads in a channel's uploads playlist. */

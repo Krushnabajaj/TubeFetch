@@ -6,4 +6,8 @@ public class InvalidLinkException extends RuntimeException {
 	public InvalidLinkException() {
 		super("That doesn't look like a YouTube video link.");
 	}
+
+	public InvalidLinkException(String message) {
+		super(message);
+	}
 }

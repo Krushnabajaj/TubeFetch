@@ -13,6 +13,10 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap">
+	<script>
+		// Apply the saved theme before the page paints, so it never flashes the wrong one.
+		try { const t = localStorage.getItem("tubefetch:theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+	</script>
 	<link rel="stylesheet" th:href="@{/css/app.css}">
 	<script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -28,15 +32,19 @@
 			<span>Tube<b>Fetch</b></span>
 		</a>
 		<form th:if="${link != null}" class="search search-compact" th:action="@{/video}" method="get" role="search">
-			<label class="sr-only" for="link-top">YouTube link</label>
-			<input id="link-top" name="link" type="text" th:value="${link}" placeholder="Paste another YouTube link" autocomplete="off" spellcheck="false">
+			<label class="sr-only" for="link-top">YouTube link or hashtag</label>
+			<input id="link-top" name="link" type="text" th:value="${link}" placeholder="Video link, channel link or #hashtag" autocomplete="off" spellcheck="false">
 			<button type="submit" class="btn btn-primary">Inspect</button>
 		</form>
 		<nav class="header-nav" aria-label="Main">
+			<a th:if="${link == null}" href="/#tools">Tools</a>
 			<a th:if="${link == null}" href="/#trending">Trending</a>
-			<a th:if="${link == null}" href="/#how">How it works</a>
-			<a href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">Source</a>
+			<a th:href="@{/compare}">Compare</a>
 		</nav>
+		<button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme" title="Switch theme">
+			<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+			<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+		</button>
 	</div>
 </header>
 
@@ -53,7 +61,7 @@
 			<p class="muted">Java 21 and Spring Boot. Uses the YouTube Data API; not affiliated with YouTube.</p>
 			<p class="footer-links">
 				<a href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">Source on GitHub</a>
-				<a th:href="@{/api/videos/jNQXAC9IVRw}">JSON API</a>
+				<a th:href="@{/developers}">Developer API</a>
 			</p>
 		</div>
 		<a class="credit" href="https://krushnabajaj.vercel.app" target="_blank" rel="noopener"
