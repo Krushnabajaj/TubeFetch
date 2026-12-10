@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title, description)">
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title th:text="${title}">TubeFetch</title>
+	<meta name="description" th:content="${description}">
+	<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
+	<meta property="og:title" th:content="${title}">
+	<meta property="og:description" th:content="${description}">
+	<link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+	<script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<header th:fragment="header(link)" class="site-header">
+	<div class="wrap header-row">
+		<a class="brand" th:href="@{/}" aria-label="TubeFetch home">
+			<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+				<rect x="1" y="5" width="30" height="22" rx="7" fill="var(--accent)"/>
+				<path d="M13 11.5v9l7.5-4.5z" fill="#fff"/>
+			</svg>
+			<span>Tube<b>Fetch</b></span>
+		</a>
+		<form th:if="${link != null}" class="search search-compact" th:action="@{/video}" method="get" role="search">
+			<label class="sr-only" for="link-top">YouTube link</label>
+			<input id="link-top" name="link" type="text" th:value="${link}" placeholder="Paste another YouTube link" autocomplete="off" spellcheck="false">
+			<button type="submit" class="btn btn-primary">Inspect</button>
+		</form>
+		<a class="header-link" href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">Source</a>
+	</div>
+</header>
+
+<footer th:fragment="footer" class="site-footer">
+	<div class="wrap footer-row">
+		<p>Built by <a href="https://krushnabajaj.vercel.app" rel="noopener">Krushna Bajaj</a> with Java 21 and Spring Boot.
+			<a href="https://github.com/Krushnabajaj/TubeFetch" rel="noopener">Source on GitHub</a>.</p>
+		<p class="muted">Uses the YouTube Data API. Not affiliated with YouTube.</p>
+	</div>
+</footer>
+
+<div th:fragment="examples(examples)" class="examples">
+	<span class="muted">Try one:</span>
+	<a th:each="ex : ${examples}" class="chip chip-link" th:href="@{/video(link=${ex.link})}" th:text="${ex.label}">Example</a>
+</div>
+
+</body>
+</html>

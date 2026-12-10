@@ -1,0 +1,24 @@
+{
+  "kind": "youtube#videoListResponse",
+  "items": [
+    {
+      "kind": "youtube#video",
+      "id": "abcDEF12345",
+      "snippet": {
+        "publishedAt": "2024-03-12T09:30:00Z",
+        "channelId": "UCtestchannel000000000000",
+        "title": "Build a REST API with Spring Boot in 20 minutes",
+        "description": "A step-by-step walkthrough of a Spring Boot REST API.\n\n#java #springboot",
+        "thumbnails": {
+          "default": { "url": "https://i.ytimg.com/vi/abcDEF12345/default.jpg", "width": 120, "height": 90 },
+          "high": { "url": "https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg", "width": 480, "height": 360 }
+        },
+        "channelTitle": "Test Channel",
+        "tags": ["spring boot", "java", "rest api"],
+        "categoryId": "28"
+      },
+      "contentDetails": { "duration": "PT20M5S", "definition": "hd", "caption": "true" },
+      "statistics": { "viewCount": "125000", "likeCount": "4200", "favoriteCount": "0", "commentCount": "310" }
+    }
+  ]
+}

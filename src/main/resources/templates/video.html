@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${video.title} + ' | TubeFetch', 'Tags, stats and a checklist for ' + ${video.title})}"></head>
+<body>
+<header th:replace="~{fragments :: header(${link})}"></header>
+
+<main id="main" class="wrap report">
+	<div class="report-main">
+		<a class="thumb" th:href="${video.url()}" rel="noopener" th:aria-label="'Watch ' + ${video.title} + ' on YouTube'">
+			<img th:if="${video.thumbnailUrl != null}" th:src="${video.thumbnailUrl}" alt="" width="1280" height="720" decoding="async">
+			<span class="thumb-badges">
+				<span th:if="${video.hd}" class="badge">HD</span>
+				<span th:if="${video.duration != null}" class="badge" th:text="${@fmt.length(video.duration)}">4:13</span>
+			</span>
+		</a>
+
+		<h1 class="video-title" th:text="${video.title}">Video title</h1>
+		<p class="byline">
+			<a th:href="${video.channelUrl()}" rel="noopener" th:text="${video.channelTitle}">Channel</a>
+			<span aria-hidden="true">·</span>
+			<span th:text="${'Published ' + @fmt.date(video.publishedAt)}">Published 1 Jan 2024</span>
+		</p>
+
+		<dl class="stats">
+			<div><dt>Views</dt><dd th:text="${@fmt.compact(video.views)}" th:title="${@fmt.full(video.views)}">1.2M</dd></div>
+			<div><dt>Likes</dt><dd th:text="${@fmt.compact(video.likes)}" th:title="${@fmt.full(video.likes)}">40K</dd></div>
+			<div><dt>Comments</dt><dd th:text="${@fmt.compact(video.comments)}" th:title="${@fmt.full(video.comments)}">2.1K</dd></div>
+			<div th:if="${video.duration != null}"><dt>Length</dt><dd th:text="${@fmt.length(video.duration)}">4:13</dd></div>
+		</dl>
+
+		<section class="panel" aria-labelledby="tags-heading">
+			<div class="panel-head">
+				<div>
+					<h2 id="tags-heading">Tags</h2>
+					<p class="muted" th:if="${!video.tags.isEmpty()}"
+					   th:text="${video.tags.size() + (video.tags.size() == 1 ? ' tag, ' : ' tags, ') + video.tagCharacters() + ' of 500 characters'}">12 tags, 310 of 500 characters</p>
+				</div>
+				<button th:if="${!video.tags.isEmpty()}" type="button" class="btn btn-ghost" th:attr="data-copy=${#strings.listJoin(video.tags, ', ')}">Copy all tags</button>
+			</div>
+			<div th:if="${!video.tags.isEmpty()}" class="meter" role="img"
+			     th:aria-label="${video.tagCharacters() + ' of 500 tag characters used'}">
+				<span th:style="'--fill:' + ${video.tagCharacters() * 100 / 500} + '%'"></span>
+			</div>
+			<ul th:if="${!video.tags.isEmpty()}" class="tags">
+				<li th:each="tag : ${video.tags}"><button type="button" class="chip" th:attr="data-copy=${tag}" th:text="${tag}" title="Copy tag">tag</button></li>
+			</ul>
+			<p th:if="${video.tags.isEmpty()}" class="empty">This video has no tags. The owner left them empty.</p>
+		</section>
+
+		<section class="panel" aria-labelledby="desc-heading">
+			<div class="panel-head">
+				<h2 id="desc-heading">Description</h2>
+				<button th:if="${!video.description.isEmpty()}" type="button" class="btn btn-ghost" th:attr="data-copy=${video.description}">Copy</button>
+			</div>
+			<div th:if="${!video.description.isEmpty()}" class="description" data-clamp>
+				<p th:text="${video.description}">Description</p>
+			</div>
+			<button th:if="${video.description.length() > 400}" type="button" class="link-button" data-expand>Show full description</button>
+			<p th:if="${video.description.isEmpty()}" class="empty">No description.</p>
+		</section>
+	</div>
+
+	<aside class="report-side" aria-labelledby="checks-heading">
+		<section class="panel checklist">
+			<h2 id="checks-heading">Checklist</h2>
+			<ul>
+				<li th:each="c : ${checks}" th:class="${'check ' + #strings.toLowerCase(c.verdict)}">
+					<span class="dot" aria-hidden="true"></span>
+					<div>
+						<p class="check-line"><strong th:text="${c.name}">Title</strong>
+							<span class="verdict" th:text="${c.verdict.label()}">Good</span></p>
+						<p class="check-value" th:text="${c.value}">58 of 100 characters</p>
+						<p class="check-advice" th:text="${c.advice}">Advice</p>
+					</div>
+				</li>
+			</ul>
+		</section>
+		<div class="side-actions">
+			<a class="btn btn-primary" th:href="${video.url()}" rel="noopener">Watch on YouTube</a>
+			<a class="btn btn-ghost" th:href="@{/api/videos/{id}(id=${video.id})}">Get as JSON</a>
+		</div>
+	</aside>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

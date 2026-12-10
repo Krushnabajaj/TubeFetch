@@ -1,42 +1,63 @@
 # TubeFetch
 
-Paste a YouTube link and TubeFetch shows the video's title, thumbnail, tags and description, each with a copy button. YouTube does not show a video's tags on its page, and they are useful when writing titles and tags for your own videos.
+Paste a YouTube link and see what the watch page hides: every tag, exact view, like and comment counts, and a checklist for the title, tags, description, hashtags and captions.
 
-Built with Spring Boot and the YouTube Data API v3.
+Built with Java 21 and Spring Boot 4, server-rendered with Thymeleaf.
 
-![The details page for a video: title, thumbnail, tags and description, each with a copy button](docs/screenshots/details.png)
+## What it does
 
-## How it works
+- **Reads any link.** Watch links, youtu.be short links, Shorts, embeds, live, mobile and music links, or a bare video id.
+- **Shows the details.** Tags with a 500-character budget meter and one-click copy, exact counts, length, HD and caption flags, and the full description.
+- **Checks the video.** Title length against what search shows, tag budget, description length, hashtags (YouTube ignores all of them past 60), captions and like rate.
+- **JSON API.** `GET /api/videos/{id}` returns the same report. Errors are RFC 9457 problem details.
 
-1. `YtService` takes the 11-character video id out of the link with a regular expression. It accepts `watch?v=`, `youtu.be/`, `embed/` and `/v/` links.
-2. It calls the YouTube Data API `videos` endpoint with `part=snippet` through `RestTemplate`, and reads the response with Jackson.
-3. `YtController` puts the title, description, thumbnail and tags on the model, and Thymeleaf renders `details.html`. A link without a video id, an unknown video or an API error shows `error.html` instead.
+## How it is built
 
-The API key is read from the `YtApi` environment variable. It is never stored in the repository.
+```
+Browser ──> PageController / ApiController
+                │   rate limit per visitor (HandlerInterceptor)
+                ▼
+            VideoService ── @Cacheable, Caffeine, 15 min ──> YouTubeClient ──> YouTube Data API v3
+                │                                               (RestClient, 5 s timeouts,
+                ▼                                                key in a header, never in the URL)
+            VideoChecklist ──> Thymeleaf templates
+```
 
-| Home | Error |
-|---|---|
-| ![The home page with a field for a YouTube link](docs/screenshots/home.png) | ![The error page shown for an invalid link](docs/screenshots/error.png) |
+- **VideoIdParser** pulls the 11-character id out of any link with `java.net.URI`, not a single regex.
+- **YouTubeClient** maps the API response into records, parses ISO 8601 durations with `java.time.Duration`, and turns quota errors, timeouts and 5xx answers into one `YouTubeUnavailableException`.
+- **Caching** keeps repeat lookups instant and saves the API's daily quota of 10,000 units.
+- **Rate limiting** allows 30 lookups a minute per visitor and answers 429 with `Retry-After`.
+- **Errors** become a page or a problem-details response with the right status: 400 for a bad link, 404 for a missing video, 429, and 503 when YouTube is down.
+
+## Tests
+
+50 tests run on every push with GitHub Actions:
+
+- the link parser against 27 inputs, valid and invalid;
+- the API client against a mock server (field mapping, the key never in the URL, quota and server errors);
+- the checklist rules;
+- the rate limiter with a controllable clock;
+- the pages and the API with MockMvc, including every error status.
+
+```bash
+./mvnw verify
+```
 
 ## Run it locally
 
-You need Java 17 and a YouTube Data API v3 key. To get a key, create a project in the Google Cloud console, enable the YouTube Data API v3 and create an API key under APIs and Services, Credentials.
+You need Java 21 and a YouTube Data API v3 key from the [Google Cloud Console](https://console.cloud.google.com/apis/library/youtube.googleapis.com).
 
 ```bash
-git clone https://github.com/Krushnabajaj/TubeFetch.git
-cd TubeFetch
-export YtApi=your-api-key
+echo "YOUTUBE_API_KEY=your-key" > .env   # .env is git-ignored
 ./mvnw spring-boot:run
 ```
 
-On Windows, use `set YtApi=your-api-key` and `mvnw.cmd spring-boot:run`.
+Then open http://localhost:8080.
 
-Then open http://localhost:8080 and paste a video link.
+## Deploy
 
-## Tech
+The `Dockerfile` builds a small JRE image. `render.yaml` deploys it on Render's free plan; set `YOUTUBE_API_KEY` in the Render dashboard. The free plan sleeps when idle, so the first visit after a while takes about a minute.
 
-Java 17, Spring Boot 3.3 (Spring MVC), Thymeleaf, Jackson, Lombok and Maven.
+## Author
 
-## Status
-
-Built in August 2024 as a learning project. The hosted demo on Railway has been taken down, so it runs locally only.
+[Krushna Bajaj](https://krushnabajaj.vercel.app)

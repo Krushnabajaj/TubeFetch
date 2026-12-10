@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: tubefetch
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: YOUTUBE_API_KEY
+        sync: false

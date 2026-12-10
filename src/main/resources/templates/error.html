@@ -1,21 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
-    <title>TubeFetch</title>
-</head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${heading ?: (status == 404 ? 'Page not found' : 'Something went wrong')} + ' | TubeFetch', 'TubeFetch could not show this page.')}"></head>
 <body>
-<div class="absolute top-2 right-10 h-32 w-65 text-3xl">TubeFetch</div>
-<div class="container py-2 px-10 mx-0 min-w-full grid place-items-center justify-center h-screen flex" className="contactdiv">
-    <div class="text-center text-5xl font-bold mb-6">
-        <span> 404  </span>
-        <h1>Error Found !!</h1><hr>
-<h1>Please Enter Correct Video Link</h1>
+<header th:replace="~{fragments :: header(null)}"></header>
 
-        <a th:href="@{/}"><button class="mt-4 text-2xl bg-blue-200 rounded hover:bg-blue-700 py-2 px-10 text-center"> Find New Details</button></a>
-    </div>
-</div>
+<main id="main" class="wrap error-page">
+	<p class="error-code" th:text="${status}">404</p>
+	<h1 th:text="${heading ?: (status == 404 ? 'Page not found' : 'Something went wrong')}">Something went wrong</h1>
+	<p class="lead" th:text="${message ?: (status == 404 ? 'There is nothing at this address.' : 'Try again in a minute.')}">Message</p>
+
+	<form class="search search-large" th:action="@{/video}" method="get" role="search">
+		<label class="sr-only" for="link">YouTube link</label>
+		<svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
+		<input id="link" name="link" type="text" th:value="${link}" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false" required>
+		<button type="submit" class="btn btn-primary">Inspect video</button>
+	</form>
+	<div class="examples">
+		<span class="muted">Or try:</span>
+		<a class="chip chip-link" th:href="@{/video(link='https://www.youtube.com/watch?v=jNQXAC9IVRw')}">Me at the zoo</a>
+		<a class="chip chip-link" th:href="@{/}">Home</a>
+	</div>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
 </body>
 </html>
